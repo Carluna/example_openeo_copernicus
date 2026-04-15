@@ -1,0 +1,12 @@
+value, label, color
+10,"Tree cover","#1a6400"
+20,"Shrubland","#f9ba00"
+30,"Grassland","#fefe35"
+40,"Cropland","#ea96ff"
+50,"Built-up","#ef0000"
+60,"Bare / sparse vegetation","#b4b4b4"
+70,"Snow and ice","#f0f0f0"
+80,"Permament water bodies","#2465cb"
+90,"Herbaceous wetland","#3096a1"
+95,"Mangroves","#42cf71"
+100,"Moss and lichen","#f8e69c"
