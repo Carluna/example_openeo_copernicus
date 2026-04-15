@@ -1,7 +1,7 @@
 # -----------------------
 # Author: R. C. K. 
 # Date: 2026-04-15
-# Description: Test to download DEM and landover data from copernicus with openeo.
+# Description: Test to download DEM and landcover data from copernicus with openeo.
 #               Requires login data for Copernicus dataspace. (https://dataspace.copernicus.eu/).
 #               
 # ----------------------- 
@@ -19,6 +19,7 @@ library(here)
 connection = connect(host = "https://openeo.dataspace.copernicus.eu/openeo/1.2/")
 # Authentication with login()
 login()
+
 p = processes()
 
 
@@ -26,31 +27,37 @@ p = processes()
 #_______________________________________________________________________________
 # FOR COPERNICUS DEM30
 #_______________________________________________________________________________
-loadco1 = p$load_collection(id = "COPERNICUS_30", spatial_extent = list("west" = 13.276377248094635, "east" = 14.074393763791955, "south" = 50.97682100285681, "north" = 51.10325228436304), temporal_extent = list("2010-12-12T00:00:00Z", "2015-01-16T00:00:00Z"))
-savere1 = p$save_result(data = loadco1, format = "GTIFF")
+load_dem = p$load_collection(id = "COPERNICUS_30",
+                             spatial_extent = list("west" = 13.89416965195954,
+                                                   "east" = 14.171935296939402,
+                                                   "south" = 50.84564539461303, 
+                                                   "north" = 50.96053137596789),
+                          temporal_extent = list("2010-12-12T00:00:00Z", "2015-01-16T00:00:00Z"),
+                          bands = list("DEM"))
+save_dem = p$save_result(format = "GTIFF", data = load_dem)
 
-result = compute_result(graph = savere1, as_stars = T)
+stars_dem = compute_result(graph = save_dem, as_stars = T)
 
 #_______________________________________________________________________________
 # FOR ESA WORLDCOVER 10M 2021 V2 
 #_______________________________________________________________________________
-load1 = p$load_collection(id = "ESA_WORLDCOVER_10M_2021_V2",
+load_lc = p$load_collection(id = "ESA_WORLDCOVER_10M_2021_V2",
                           spatial_extent = list("west" = 13.147900204580079,
                                                 "east" = 14.274711726546805,
                                                 "south" = 50.797909892650466,
                                                 "north" = 51.269057160519225),
                           temporal_extent = list("2021-01-01T00:00:00Z", "2021-12-31T23:59:59Z"),
                           bands = list("MAP"))
-save2 = p$save_result(format = "GTIFF", data = load1)
+save_lc = p$save_result(format = "GTIFF", data = load_lc)
 
 # The process can be executed synchronously (see below), as batch job or as web service now
-result = compute_result(graph = save2, as_stars = T)
+stars_lc = compute_result(graph = save_lc, as_stars = T)
 
 
 #_______________________________________________________________________________
 # BATCH DOWNLOAD
 #_______________________________________________________________________________
-job <- create_job(graph = save2,
+job <- create_job(graph = save_lc,
                   title = paste0("copernicus_worldcover_", Sys.Date()),
                   con = connection)
 
@@ -90,10 +97,17 @@ rast_lc_labeled <- df_rast_lc |>
   stars::st_as_stars(crs = st_crs(rast_lc))
 
 
-ggplot() +
+p_lc <- ggplot() +
   geom_stars(data = rast_lc_labeled,
              downsample = 7,
              aes(fill=label)) +
   scale_fill_manual(values = setNames(labels_lc$color, labels_lc$label),
                     name = "Landcover class") +
   theme_void()
+
+p_dem <- ggplot() +
+  geom_stars(data = stars_dem,
+             downsample = 7) +
+  scale_fill_gradient(low = "lightgreen", high = "brown", name = "Elevation [m a. s. l.]") +
+  theme_void() +
+  theme(legend.position = "bottom")
